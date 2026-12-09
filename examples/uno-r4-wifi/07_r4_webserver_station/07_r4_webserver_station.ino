@@ -83,9 +83,11 @@ void loop() {
   client = server.available();
   if (client) {
     String line = client.readStringUntil('\n');  // "GET /on HTTP/1.1"
-    int start = line.indexOf(' ') + 1;
-    String path = line.substring(start, line.indexOf(' ', start));
-    routes(path);                                // "/on"
+    if (line.length() > 0) {                     // empty: a spare connection, no request
+      int start = line.indexOf(' ') + 1;
+      String path = line.substring(start, line.indexOf(' ', start));
+      routes(path);                              // "/on"
+    }
     client.stop();
   }
 }
