@@ -12,7 +12,7 @@ const char* serverIP = "192.168.1.50";  // the middleman board's IP
 WebSocketsClient ws;
 int lastValue = -100;                 // the pot value we sent last
 
-// Turns the servo: 0 to 180 degrees is a 544 to 2400 us pulse every 20 ms.
+// Turns the servo: 0 to 180 degrees is a 544 to 2400 us pulse.
 void setServo(int angle) {
   int us = map(angle, 0, 180, 544, 2400);
   ledcWrite(SERVO_PIN, us * 65535L / 20000);  // 65535 = the full 20 ms
