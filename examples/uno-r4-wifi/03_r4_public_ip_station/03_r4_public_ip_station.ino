@@ -12,7 +12,8 @@ void setup() {
     WiFi.begin(ssid, pass);
     delay(5000);
   }
-  Serial.print("My IP on the WiFi network: ");
+  Serial.println("Successfully connected");
+  Serial.print("Local IP: ");
   Serial.println(WiFi.localIP());
 
   if (client.connect("checkip.amazonaws.com", 80)) {  // the address we ask

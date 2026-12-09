@@ -73,6 +73,8 @@ void setup() {
     WiFi.begin(ssid, pass);
     delay(5000);
   }
+  Serial.println("Successfully connected");
+  Serial.print("Local IP: ");
   Serial.println(WiFi.localIP());
   server.begin();
 }

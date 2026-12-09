@@ -1,21 +1,22 @@
-#include <WiFi.h>
+#include "WiFiS3.h"
 #include <WebSocketsClient.h>
+#include <Servo.h>
 
-#define LED_PIN 2                       // built-in LED is on pin D2
-#define SERVO_PIN 18                    // servo signal wire
-#define POT_PIN 34                      // an ADC1 pin
+#define LED_PIN 9                       // external LED + 330 ohm resistor on D9, a PWM pin
+#define SERVO_PIN 6                     // servo signal wire
+#define POT_PIN A0                      // pot middle leg
 
 const char* ssid = "YourHotspot";       // your hotspot (2.4 GHz)
 const char* pass = "YourPassword";      // its password
-const char* serverIP = "172.20.10.2";  // the middleman board's IP
+const char* serverIP = "192.168.1.50";  // the middleman board's IP
 
 WebSocketsClient ws;
-int lastValue = -100;                   // the pot value we sent last
+Servo servo;
+int lastValue = -100;                 // the pot value we sent last
 
-// Turns the servo: 0 to 180 degrees is a 544 to 2400 us pulse every 20 ms.
+// Turns the servo: 0 to 180 degrees.
 void setServo(int angle) {
-  int us = map(angle, 0, 180, 544, 2400);
-  ledcWrite(SERVO_PIN, us * 65535L / 20000);  // 65535 = the full 20 ms
+  servo.write(angle);
 }
 
 // Sends text to the middleman board over the open connection.
@@ -34,21 +35,36 @@ void onMessage(String msg) {
   Serial.println(name + " " + String(value));    // e.g. led 128
 }
 
+// The server accepted us.
+void onConnect() {
+  Serial.println("Server connected");
+  lastValue = -100;  // resend the pot
+}
+
+// The server is gone.
+void onLost() {
+  Serial.println("Server lost");
+}
+
+// The library calls this on every event. Leave it as it is.
 void onEvent(WStype_t type, uint8_t* payload, size_t length) {
-  if (type == WStype_CONNECTED) lastValue = -100;  // resend the pot
-  if (type == WStype_TEXT) onMessage((char*)payload);
+  if (type == WStype_CONNECTED)    onConnect();
+  if (type == WStype_DISCONNECTED) onLost();
+  if (type == WStype_TEXT)         onMessage((char*)payload);
 }
 
 void setup() {
   Serial.begin(115200);
   Serial.println("Uploaded! Joining the hotspot...");
-  ledcAttach(SERVO_PIN, 50, 16);   // 50 pulses a second, 16-bit duty
+  servo.attach(SERVO_PIN);
   setServo(90);                    // start at 90 degrees
-  analogSetAttenuation(ADC_11db);  // read 0.15 to 3.1 V
-  WiFi.begin(ssid, pass);
   while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
+    WiFi.begin(ssid, pass);
+    delay(5000);
   }
+  Serial.println("Successfully connected");
+  Serial.print("Local IP: ");
+  Serial.println(WiFi.localIP());
   ws.begin(serverIP, 81, "/");     // open the connection once
   ws.onEvent(onEvent);
   ws.setReconnectInterval(2000);   // if it drops, retry every 2 s
@@ -57,8 +73,8 @@ void setup() {
 void loop() {
   ws.loop();                                    // keeps the connection open
   if (!ws.isConnected()) return;                // not open yet: wait
-  int value = analogRead(POT_PIN);              // 0 to 4095
-  if (abs(value - lastValue) < 20) return;      // knob did not move
+  int value = analogRead(POT_PIN);              // 0 to 1023
+  if (abs(value - lastValue) < 5) return;       // knob did not move
   sendMessage("pot," + String(value));          // e.g. "pot,2048"
   Serial.println("Sent pot," + String(value));
   lastValue = value;

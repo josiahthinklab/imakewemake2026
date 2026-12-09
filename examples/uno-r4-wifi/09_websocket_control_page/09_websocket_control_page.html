@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ESP32 control</title>
+  <style>
+    /* Material Design layout, iMakeWeMake colours: maroon and gold-orange */
+    :root { --primary: #893540; --accent: #ec9218; --surface: #fcfaf5; --text: #2c181c; --muted: #705e60; --outline: #9c8a8c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--surface); color: var(--text); font-family: Roboto, "Segoe UI", system-ui, sans-serif; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px;
+             background: white; color: var(--primary); padding: 12px 24px; font-size: 22px; font-weight: 500;
+             border-bottom: 4px solid var(--accent); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
+    header img { height: 48px; max-width: 100%; object-fit: contain; }
+    header img.thinklab { height: 36px; }
+    main { max-width: 720px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+    section { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+    h2 { margin: 0 0 12px; font-size: 16px; font-weight: 500; color: var(--primary); }
+    label { display: block; margin-bottom: 20px; font-size: 14px; color: var(--muted); }
+    input { display: block; width: 100%; margin-top: 8px; font-size: 16px; }
+    input:not([type]) { padding: 14px 16px; border: 1px solid var(--outline); border-radius: 4px; }
+    input:not([type]):focus { outline: 2px solid var(--primary); border-color: transparent; }
+    input[type="range"] { height: 32px; accent-color: var(--primary); }
+    button { min-height: 40px; padding: 0 24px; border: none; border-radius: 20px; background: var(--primary); color: white; font-size: 14px; font-weight: 500; cursor: pointer; }
+    button:hover { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+    #status { display: inline-block; margin-left: 8px; padding: 6px 12px; border: 1px solid var(--outline); border-radius: 8px; font-size: 14px; }
+    .value { float: right; min-width: 48px; padding: 2px 10px; border-radius: 12px; background: #f6e9df; color: var(--primary); font-size: 16px; font-weight: 500; text-align: center; }
+    p { margin: 0; font-size: 14px; color: var(--muted); }
+    .terminal { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .terminal h3 { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+    pre { height: 200px; margin: 0; padding: 10px; overflow-y: auto; border-radius: 8px; background: #2c181c; color: #fcfaf5;
+          font: 13px/1.5 "Roboto Mono", Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+    #sent { color: #ffc56b; }
+    @media (max-width: 480px) { header { padding: 12px 16px; } header img { height: auto; } header img.thinklab { height: 28px; width: auto; } main { padding: 12px; } button { width: 100%; } #status { margin: 12px 0 0; } pre { height: 160px; font-size: 12px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="imakewemake-logo.png" alt="10th iMakeWeMake: create. innovate. collaborate. Invent the future">
+    <span>ESP32 control</span>
+    <img class="thinklab" src="thinklab-logo.png" alt="thinklab">
+  </header>
+  <main>
+    <section>
+      <label>Middleman board IP
+             <input id="ip" value="192.168.1.50"></label>
+      <button onclick="connect()">Connect</button>
+      <span id="status">not connected</span>
+    </section>
+    <section>
+      <label>LED <b class="value" id="led">0</b>
+             <input type="range" min="0" max="255" value="0"
+             oninput="sendMessage('led', this.value)"></label>
+      <label>Servo <b class="value" id="servo">90</b>
+             <input type="range" min="0" max="180" value="90"
+             oninput="sendMessage('servo', this.value)"></label>
+      <p>Pot <b class="value" id="pot">-</b></p>
+    </section>
+    <section>
+      <h2>Terminal</h2>
+      <div class="terminal">
+        <div><h3>Sent</h3><pre id="sent"></pre></div>
+        <div><h3>Received</h3><pre id="received"></pre></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let ws;  // the WebSocket to the middleman board
+
+    // Opens the connection once, to the IP typed in the box.
+    function connect() {
+      ws = new WebSocket("ws://" + document.getElementById("ip").value + ":81/");
+      ws.onopen = () => document.getElementById("status").textContent = "connected";
+      ws.onclose = () => document.getElementById("status").textContent = "not connected";
+      ws.onmessage = (event) => onMessage(event.data);
+    }
+
+    // Shows the value, then sends a name and a value, e.g. "led,128".
+    function sendMessage(name, value) {
+      document.getElementById(name).textContent = value;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(name + "," + value);
+        addLine("sent", name + "," + value);
+      }
+    }
+
+    // Runs by itself when a message arrives, e.g. "pot,2048".
+    function onMessage(msg) {
+      addLine("received", msg);
+      const [name, value] = msg.split(",");
+      if (name === "pot") document.getElementById("pot").textContent = value;
+    }
+
+    // Adds a line to the Sent or Received column and keeps the last 50.
+    function addLine(column, text) {
+      const box = document.getElementById(column);
+      box.append(text + "\n");
+      if (box.childNodes.length > 50) box.firstChild.remove();
+      box.scrollTop = box.scrollHeight;
+    }
+  </script>
+</body>
+</html>

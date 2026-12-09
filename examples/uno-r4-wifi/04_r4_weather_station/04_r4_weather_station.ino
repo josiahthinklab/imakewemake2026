@@ -19,6 +19,9 @@ void setup() {
     WiFi.begin(ssid, pass);
     delay(5000);
   }
+  Serial.println("Successfully connected");
+  Serial.print("Local IP: ");
+  Serial.println(WiFi.localIP());
 
   if (client.connect(host, 80)) {
     client.println("GET " + String(path) + " HTTP/1.0");

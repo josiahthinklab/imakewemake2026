@@ -12,7 +12,8 @@ void setup() {
     delay(5000);
   }
   Serial.println();
-  Serial.println("Connected!");
+  Serial.println("Successfully connected");
+  Serial.print("Local IP: ");
   Serial.println(WiFi.localIP());
 }
 

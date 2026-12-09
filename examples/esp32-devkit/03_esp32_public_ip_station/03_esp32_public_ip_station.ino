@@ -11,7 +11,8 @@ void setup() {
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
   }
-  Serial.print("My IP on the WiFi network: ");
+  Serial.println("Successfully connected");
+  Serial.print("Local IP: ");
   Serial.println(WiFi.localIP());
 
   HTTPClient http;
