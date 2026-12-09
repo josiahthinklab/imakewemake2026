@@ -72,10 +72,15 @@
 
     // Opens the connection once, to the IP typed in the box.
     function connect() {
-      ws = new WebSocket("ws://" + document.getElementById("ip").value + ":81/");
-      ws.onopen = () => document.getElementById("status").textContent = "connected";
-      ws.onclose = () => document.getElementById("status").textContent = "not connected";
+      const status = document.getElementById("status");
+      let opened = false;
+      status.textContent = "connecting...";
+      ws = new WebSocket("ws://" + document.getElementById("ip").value.trim() + ":81/");
+      ws.onopen = () => { opened = true; status.textContent = "connected"; };
+      ws.onclose = () => status.textContent = opened ? "not connected"
+        : "could not connect: check the IP and that the board is on";
       ws.onmessage = (event) => onMessage(event.data);
+      setTimeout(() => { if (!opened) ws.close(); }, 5000);  // give up after 5 s
     }
 
     // Shows the value, then sends a name and a value, e.g. "led,128".
