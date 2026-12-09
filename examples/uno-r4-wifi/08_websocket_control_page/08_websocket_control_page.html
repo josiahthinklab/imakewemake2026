@@ -83,7 +83,7 @@
     function connect() {
       const status = document.getElementById("status");
       let opened = false;
-      if (ws) { ws.onclose = null; ws.onmessage = null; ws.close(); }  // one connection at a time
+      if (ws) { ws.onclose = null; ws.onmessage = null; ws.close(); }
       status.textContent = "connecting...";
       ws = new WebSocket("ws://" + document.getElementById("ip").value.trim() + ":81/");
       ws.onopen = () => { opened = true; status.textContent = "connected"; };
