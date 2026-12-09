@@ -18,6 +18,7 @@ void sendMessage(String text) {
 // The server accepted us.
 void onConnect() {
   Serial.println("Server connected");
+  lastLevel = -100;  // resend the level
 }
 
 // The server is gone.

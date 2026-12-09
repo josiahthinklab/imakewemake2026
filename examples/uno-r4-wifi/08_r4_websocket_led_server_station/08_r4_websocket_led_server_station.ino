@@ -20,6 +20,7 @@ void onMessage(String msg) {
 // Silent for 5 s means the heartbeat failed: drop it.
 void checkHeartbeat() {
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
+    if (lastSeen[i] == 0) continue;  // not joined yet
     if (ws.clientIsConnected(i) && millis() - lastSeen[i] > 5000) {
       Serial.println("Heartbeat failed: client " + String(i) + " is silent");
       ws.disconnect(i);
@@ -49,6 +50,7 @@ void onJoin(uint8_t client) {
 // A board left.
 void onLeave(uint8_t client) {
   Serial.println("Client " + String(client) + " disconnected");
+  lastSeen[client] = 0;  // the slot is free again
 }
 
 // The library calls this on every event. Leave it as it is.
