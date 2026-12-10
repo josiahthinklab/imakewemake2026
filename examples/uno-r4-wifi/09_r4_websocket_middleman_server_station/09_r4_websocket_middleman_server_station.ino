@@ -20,11 +20,11 @@ void onMessage(uint8_t from, String msg) {
   passOn(from, msg);
 }
 
-// Silent for 5 s means the heartbeat failed: drop it.
+// Silent for 60 s means the heartbeat failed: drop it.
 void checkHeartbeat() {
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
     if (lastSeen[i] == 0) continue;  // not joined yet
-    if (ws.clientIsConnected(i) && millis() - lastSeen[i] > 5000) {
+    if (ws.clientIsConnected(i) && millis() - lastSeen[i] > 60000) {
       Serial.println("Heartbeat failed: client " + String(i) + " is silent");
       ws.disconnect(i);
       Serial.println("Dropped client " + String(i));
