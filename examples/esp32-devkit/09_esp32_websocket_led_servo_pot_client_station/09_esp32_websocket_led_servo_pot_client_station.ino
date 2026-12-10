@@ -74,7 +74,7 @@ void loop() {
   ws.loop();                                    // keeps the connection open
   if (!ws.isConnected()) return;                // not open yet: wait
   int value = analogRead(POT_PIN);              // 0 to 4095
-  if (abs(value - lastValue) < 20) return;      // knob did not move
+  if (abs(value - lastValue) < 200) return;     // knob did not move
   sendMessage("pot," + String(value));          // e.g. "pot,2048"
   Serial.println("Sent pot," + String(value));
   lastValue = value;
